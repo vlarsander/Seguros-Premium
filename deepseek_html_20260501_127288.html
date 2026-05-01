@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seguros | Dashboard Siniestralidad</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f7fc; color: #1a2a3a; }
+        nav { background: #003366; color: white; padding: 1rem 2rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .logo { font-size: 1.7rem; font-weight: bold; }
+        .logo span { color: #ffcc00; }
+        .nav-links { display: flex; gap: 2rem; }
+        .nav-links button { background: none; border: none; color: white; font-size: 1.1rem; font-weight: 600; cursor: pointer; padding: 0.5rem 1rem; border-radius: 30px; }
+        .nav-links button:hover, .nav-links button.active { background: #ffcc00; color: #003366; }
+        .container { max-width: 1400px; margin: 2rem auto; padding: 0 20px; }
+        .section { display: none; animation: fade 0.3s ease; }
+        .section.active-section { display: block; }
+        @keyframes fade { from { opacity: 0; transform: translateY(8px);} to { opacity: 1; transform: translateY(0);} }
+        .hero { background: linear-gradient(135deg, #e6f2ff, #ffffff); padding: 2rem; border-radius: 32px; margin-bottom: 2rem; }
+        .hero h1 { font-size: 2.5rem; color: #003366; margin-bottom: 1rem; }
+        .stats-grid { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 2rem 0; }
+        .card { background: white; border-radius: 24px; padding: 1.5rem; flex: 1 1 200px; box-shadow: 0 5px 12px rgba(0,0,0,0.05); border-left: 6px solid #ffcc00; }
+        .card h3 { color: #003366; }
+        .planilla-wrapper { background: white; border-radius: 28px; padding: 1.5rem; overflow-x: auto; margin-bottom: 2rem; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; }
+        th { background: #eef2ff; color: #1e3a8a; }
+        input { width: 100%; border: 1px solid #b9c8e8; border-radius: 12px; padding: 6px 8px; }
+        .btn-accion { background: #003366; color: white; border: none; padding: 8px 18px; border-radius: 40px; font-weight: bold; cursor: pointer; margin: 0 5px 10px 0; }
+        .btn-accion:hover { background: #ffaa00; color: #003366; }
+        .grafico-caja { display: flex; flex-wrap: wrap; gap: 2rem; margin: 2rem 0; }
+        .canvas-card { background: white; border-radius: 28px; padding: 1rem; flex: 1 1 400px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); }
+        canvas { max-height: 320px; width: 100%; }
+        .multimedia-grid { display: flex; flex-wrap: wrap; gap: 1.8rem; margin-top: 2rem; justify-content: center; }
+        .media-card { background: white; border-radius: 28px; width: 350px; padding: 1rem; text-align: center; box-shadow: 0 6px 14px rgba(0,0,0,0.1); }
+        .media-card img { width: 100%; border-radius: 20px; height: 180px; object-fit: cover; background: #eef2ff; }
+        .media-card iframe { width: 100%; height: 200px; border-radius: 20px; margin-top: 8px; }
+        footer { text-align: center; padding: 1.5rem; background: #003366; color: white; margin-top: 2rem; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="logo">SEGUROS <span>PREMIUM</span></div>
+    <div class="nav-links">
+        <button id="btnInicio" class="active">🏠 Inicio</button>
+        <button id="btnDashboard">📊 Dashboard</button>
+    </div>
+</nav>
+
+<div class="container">
+    <div id="inicioSection" class="section active-section">
+        <div class="hero">
+            <h1>Protección que te acompaña siempre</h1>
+            <p>Más de 25 años brindando tranquilidad a familias y empresas. En <strong>Seguros Premium</strong> creemos en la innovación, la transparencia y el respaldo inmediato.</p>
+        </div>
+        <div class="stats-grid">
+            <div class="card"><h3>✅ +150.000</h3><p>Clientes satisfechos</p></div>
+            <div class="card"><h3>🏆 99%</h3><p>Tasa de respuesta</p></div>
+            <div class="card"><h3>🌎 12 países</h3><p>Presencia internacional</p></div>
+            <div class="card"><h3>⚡ 24/7</h3><p>Atención de emergencias</p></div>
+        </div>
+    </div>
+
+    <div id="dashboardSection" class="section">
+        <h2>📉 Dashboard de Siniestralidad | 5 casos iniciales</h2>
+        <div style="margin: 15px 0;">
+            <button class="btn-accion" id="agregarFilaBtn">➕ Agregar caso</button>
+            <button class="btn-accion" id="resetEjemploBtn">🔄 Restaurar 5 casos</button>
+        </div>
+        <div class="planilla-wrapper">
+            <table id="tablaSiniestros">
+                <thead><tr><th>Tipo accidente</th><th>Fecha</th><th>N° casos</th><th>Gravedad(1-5)</th><th>Región</th><th>Acciones</th></tr></thead>
+                <tbody id="tablaBody"></tbody>
+            </table>
+        </div>
+        <div class="grafico-caja">
+            <div class="canvas-card"><h3>📊 Frecuencia por tipo</h3><canvas id="chartFrecuencia"></canvas></div>
+            <div class="canvas-card"><h3>⚠️ Gravedad promedio</h3><canvas id="chartGravedad"></canvas></div>
+        </div>
+        <h3>📸 Multimedia por tipo de accidente</h3>
+        <div id="multimediaContainer" class="multimedia-grid"></div>
+    </div>
+</div>
+<footer>Seguros Premium - Dashboard interactivo con 5 casos base</footer>
+
+<script>
+    let datosSiniestros = [
+        { tipo: "Accidente vehicular", fecha: "15/02/2025", casos: 42, gravedad: 4, region: "Metropolitana" },
+        { tipo: "Caídas en el hogar", fecha: "03/03/2025", casos: 28, gravedad: 2, region: "Centro" },
+        { tipo: "Lesiones laborales", fecha: "20/01/2025", casos: 35, gravedad: 3, region: "Norte" },
+        { tipo: "Incendios", fecha: "10/02/2025", casos: 12, gravedad: 5, region: "Sur" },
+        { tipo: "Robo con violencia", fecha: "22/02/2025", casos: 24, gravedad: 4, region: "Centro" }
+    ];
+
+    let chartFrecuencia, chartGravedad;
+
+    function renderTabla() {
+        const tbody = document.getElementById('tablaBody');
+        tbody.innerHTML = '';
+        datosSiniestros.forEach((item, idx) => {
+            const row = tbody.insertRow();
+            row.insertCell(0).innerHTML = `<input value="${item.tipo}" onchange="datosSiniestros[${idx}].tipo=this.value; actualizarTodo()">`;
+            row.insertCell(1).innerHTML = `<input value="${item.fecha}" onchange="datosSiniestros[${idx}].fecha=this.value; actualizarTodo()">`;
+            row.insertCell(2).innerHTML = `<input type="number" value="${item.casos}" onchange="datosSiniestros[${idx}].casos=parseInt(this.value)||0; actualizarTodo()">`;
+            row.insertCell(3).innerHTML = `<input type="number" min="1" max="5" value="${item.gravedad}" onchange="let v=parseInt(this.value); datosSiniestros[${idx}].gravedad=Math.min(5,Math.max(1,v||1)); actualizarTodo()">`;
+            row.insertCell(4).innerHTML = `<input value="${item.region}" onchange="datosSiniestros[${idx}].region=this.value; actualizarTodo()">`;
+            const btnDelete = document.createElement('button');
+            btnDelete.textContent = '🗑️';
+            btnDelete.style.background = '#dc2626';
+            btnDelete.style.color = 'white';
+            btnDelete.style.border = 'none';
+            btnDelete.style.borderRadius = '30px';
+            btnDelete.style.padding = '5px 10px';
+            btnDelete.style.cursor = 'pointer';
+            btnDelete.onclick = () => { datosSiniestros.splice(idx,1); actualizarTodo(); };
+            const cellAccion = row.insertCell(5);
+            cellAccion.appendChild(btnDelete);
+        });
+    }
+
+    function obtenerEstadisticas() {
+        const mapa = new Map();
+        datosSiniestros.forEach(item => {
+            const tipo = item.tipo.trim();
+            if(!mapa.has(tipo)) mapa.set(tipo, { sumaCasos:0, sumaGravedad:0, count:0 });
+            const stat = mapa.get(tipo);
+            stat.sumaCasos += item.casos;
+            stat.sumaGravedad += item.gravedad;
+            stat.count++;
+        });
+        const tipos = [], casosValues = [], gravedadProm = [];
+        for(let [tipo, stat] of mapa) {
+            tipos.push(tipo);
+            casosValues.push(stat.sumaCasos);
+            gravedadProm.push(stat.sumaGravedad / stat.count);
+        }
+        return { tipos, casosValues, gravedadProm };
+    }
+
+    function actualizarGraficos() {
+        const { tipos, casosValues, gravedadProm } = obtenerEstadisticas();
+        if(chartFrecuencia) chartFrecuencia.destroy();
+        if(chartGravedad) chartGravedad.destroy();
+        chartFrecuencia = new Chart(document.getElementById('chartFrecuencia'), {
+            type: 'bar',
+            data: { labels: tipos, datasets: [{ label: 'N° casos', data: casosValues, backgroundColor: '#3b82f6' }] }
+        });
+        chartGravedad = new Chart(document.getElementById('chartGravedad'), {
+            type: 'line',
+            data: { labels: tipos, datasets: [{ label: 'Gravedad promedio', data: gravedadProm, borderColor: '#eab308', tension: 0.2 }] },
+            options: { scales: { y: { min: 1, max: 5 } } }
+        });
+    }
+
+    function actualizarMultimedia() {
+        const tiposUnicos = [...new Set(datosSiniestros.map(i => i.tipo.trim()))];
+        const contenedor = document.getElementById('multimediaContainer');
+        contenedor.innerHTML = '';
+        
+        tiposUnicos.forEach(tipo => {
+            const tipoLower = tipo.toLowerCase();
+            let imgSrc = '';
+            let videoUrl = '';
+            
+            // TUS IMÁGENES Y VIDEOS - CORREGIDO PARA FIREFOX
+            if(tipoLower.includes('vehicular') || tipoLower.includes('auto')) {
+                imgSrc = 'https://upload.wikimedia.org/wikipedia/commons/e/e1/Car_crash_1.jpg';
+                videoUrl = 'https://www.youtube-nocookie.com/embed/mkHukKSgQzk';
+            }
+            else if(tipoLower.includes('caída') || tipoLower.includes('hogar')) {
+                imgSrc = 'https://tuseguroamedida.com/wp-content/uploads/2020/08/segurea-tu-seguro-a-medida-accidentes-comunes-en-el-hogar-1.jpg';
+                videoUrl = 'https://www.youtube-nocookie.com/embed/PwYJuMYrVKQ';
+            }
+            else if(tipoLower.includes('laboral') || tipoLower.includes('trabajo')) {
+                imgSrc = 'https://camiper.com/assets2021/imagenes/blog/noticias/accidentes-laborales-en-mina.png';
+                videoUrl = 'https://www.youtube-nocookie.com/embed/cyszmoj7ya4';
+            }
+            else if(tipoLower.includes('incendio') || tipoLower.includes('fuego')) {
+                imgSrc = 'https://media.tycsports.com/files/2024/11/28/791764/accidente-de-romain-grosjean-en-el-gran-premio-de-bahrein-2020_862x485.webp';
+                videoUrl = 'https://www.youtube-nocookie.com/embed/wWRpIT5l_wY';
+            }
+            else if(tipoLower.includes('robo') || tipoLower.includes('violencia')) {
+                imgSrc = 'https://www.diariojunio.com.ar/wp-content/uploads/2025/11/124672765_106610531266181_7450126863772577974_n.jpg';
+                videoUrl = 'https://www.youtube-nocookie.com/embed/rIsVKHytbLw';
+            }
+            else {
+                imgSrc = 'https://images.pexels.com/photos/674010/pexels-photo-674010.jpeg';
+                videoUrl = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ';
+            }
+            
+            const card = document.createElement('div');
+            card.className = 'media-card';
+            card.innerHTML = `
+                <h4>🚨 ${tipo}</h4>
+                <img src="${imgSrc}" alt="Caso: ${tipo}" loading="lazy">
+                <iframe 
+                    src="${videoUrl}" 
+                    title="Video informativo: ${tipo}"
+                    frameborder="0" 
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                    referrerpolicy="strict-origin-when-cross-origin" 
+                    allowfullscreen>
+                </iframe>
+                <p style="font-size: 12px; margin-top: 8px;">⚠️ Video informativo sobre prevención de ${tipo}</p>
+            `;
+            contenedor.appendChild(card);
+        });
+    }
+
+    function actualizarTodo() {
+        renderTabla();
+        actualizarGraficos();
+        actualizarMultimedia();
+    }
+
+    function agregarNuevoCaso() {
+        const nuevoTipo = prompt("Nuevo tipo de accidente:", "Otro accidente");
+        if(nuevoTipo) datosSiniestros.push({ tipo: nuevoTipo, fecha: new Date().toLocaleDateString('es-ES'), casos: 1, gravedad: 2, region: "General" });
+        actualizarTodo();
+    }
+
+    function restaurar5Casos() {
+        datosSiniestros = [
+            { tipo: "Accidente vehicular", fecha: "15/02/2025", casos: 42, gravedad: 4, region: "Metropolitana" },
+            { tipo: "Caídas en el hogar", fecha: "03/03/2025", casos: 28, gravedad: 2, region: "Centro" },
+            { tipo: "Lesiones laborales", fecha: "20/01/2025", casos: 35, gravedad: 3, region: "Norte" },
+            { tipo: "Incendios", fecha: "10/02/2025", casos: 12, gravedad: 5, region: "Sur" },
+            { tipo: "Robo con violencia", fecha: "22/02/2025", casos: 24, gravedad: 4, region: "Centro" }
+        ];
+        actualizarTodo();
+    }
+
+    document.getElementById('btnInicio').onclick = () => {
+        document.getElementById('inicioSection').classList.add('active-section');
+        document.getElementById('dashboardSection').classList.remove('active-section');
+        document.getElementById('btnInicio').classList.add('active');
+        document.getElementById('btnDashboard').classList.remove('active');
+    };
+    document.getElementById('btnDashboard').onclick = () => {
+        document.getElementById('dashboardSection').classList.add('active-section');
+        document.getElementById('inicioSection').classList.remove('active-section');
+        document.getElementById('btnDashboard').classList.add('active');
+        document.getElementById('btnInicio').classList.remove('active');
+        actualizarTodo();
+    };
+    document.getElementById('agregarFilaBtn').onclick = agregarNuevoCaso;
+    document.getElementById('resetEjemploBtn').onclick = restaurar5Casos;
+
+    actualizarTodo();
+</script>
+</body>
+</html>
